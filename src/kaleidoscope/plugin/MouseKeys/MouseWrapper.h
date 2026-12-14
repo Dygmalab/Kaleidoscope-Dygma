@@ -52,6 +52,7 @@ class MouseWrapper_ {
 
   static uint8_t accelStep;
   static uint8_t speedLimit;
+  static uint8_t limitNum, limitDen;  // the gear keys scale the limit along with the speed
   static uint8_t subpixelsPerPixel;
   static uint8_t warp_grid_size;
 

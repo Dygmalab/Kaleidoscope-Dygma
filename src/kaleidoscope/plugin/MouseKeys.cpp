@@ -35,6 +35,10 @@ uint16_t MouseKeys_::accelDelay = 64;
 uint8_t MouseKeys_::wheelSpeed = 1;
 uint16_t MouseKeys_::wheelDelay = 50;
 
+uint8_t MouseKeys_::boost = 2;
+uint8_t MouseKeys_::slow  = 4;
+uint8_t MouseKeys_::gear_ = 0;
+
 uint16_t MouseKeys_::move_start_time_;
 uint16_t MouseKeys_::accel_start_time_;
 uint16_t MouseKeys_::wheel_start_time_;
@@ -68,6 +72,7 @@ EventHandlerResult MouseKeys_::afterEachCycle() {
   kaleidoscope::Runtime.hid().mouse().sendReport();
   kaleidoscope::Runtime.hid().mouse().releaseAllButtons();
   mouseMoveIntent = 0;
+  gear_           = 0;
 
   return EventHandlerResult::OK;
 }
@@ -85,6 +90,18 @@ EventHandlerResult MouseKeys_::beforeReportingState() {
 
   int8_t moveX = 0, moveY = 0;
 
+  // Gear keys: scale the step and the speed limit alike, or the acceleration
+  // would just run into the old limit. Fast wins if both are held.
+  uint8_t num = 1, den = 1;
+  if (gear_ & KEY_MOUSE_GEAR_FAST)
+    num = boost;
+  else if (gear_ & KEY_MOUSE_GEAR_SLOW)
+    den = slow;
+  MouseWrapper.limitNum = num;
+  MouseWrapper.limitDen = den;
+  uint16_t scaled       = uint16_t(speed) * num / den;
+  int8_t step           = scaled > 127 ? 127 : scaled < 1 ? 1 : scaled;
+
   if (Runtime.hasTimeExpired(accel_start_time_, accelDelay)) {
     if (MouseWrapper.accelStep < 255 - accelSpeed) {
       MouseWrapper.accelStep += accelSpeed;
@@ -93,14 +110,14 @@ EventHandlerResult MouseKeys_::beforeReportingState() {
   }
 
   if (mouseMoveIntent & KEY_MOUSE_UP)
-    moveY -= speed;
+    moveY -= step;
   if (mouseMoveIntent & KEY_MOUSE_DOWN)
-    moveY += speed;
+    moveY += step;
 
   if (mouseMoveIntent & KEY_MOUSE_LEFT)
-    moveX -= speed;
+    moveX -= step;
   if (mouseMoveIntent & KEY_MOUSE_RIGHT)
-    moveX += speed;
+    moveX += step;
 
   MouseWrapper.move(moveX, moveY);
 
@@ -110,6 +127,12 @@ EventHandlerResult MouseKeys_::beforeReportingState() {
 EventHandlerResult MouseKeys_::onKeyswitchEvent(Key &mappedKey, KeyAddr key_addr, uint8_t keyState) {
   if (mappedKey.getFlags() != (SYNTHETIC | IS_MOUSE_KEY))
     return EventHandlerResult::OK;
+
+  if (mappedKey.getKeyCode() & KEY_MOUSE_GEAR) {
+    if (keyIsPressed(keyState))
+      gear_ |= mappedKey.getKeyCode() & (KEY_MOUSE_GEAR_FAST | KEY_MOUSE_GEAR_SLOW);
+    return EventHandlerResult::EVENT_CONSUMED;
+  }
 
   if (mappedKey.getKeyCode() & KEY_MOUSE_BUTTON && !(mappedKey.getKeyCode() & KEY_MOUSE_WARP)) {
     uint8_t button = mappedKey.getKeyCode() & ~KEY_MOUSE_BUTTON;
@@ -182,11 +205,28 @@ EventHandlerResult MouseKeys_::onKeyswitchEvent(Key &mappedKey, KeyAddr key_addr
 
 EventHandlerResult MouseKeys_::onFocusEvent(const char *command)
 {
-  if (::Focus.handleHelp(command, PSTR("mouse.speed\nmouse.speedDelay\nmouse.accelSpeed\nmouse.accelDelay\nmouse.wheelSpeed\nmouse.wheelDelay\nmouse.speedLimit")))
+  if (::Focus.handleHelp(command, PSTR("mouse.speed\nmouse.speedDelay\nmouse.accelSpeed\nmouse.accelDelay\nmouse.wheelSpeed\nmouse.wheelDelay\nmouse.speedLimit\nmouse.boost\nmouse.slow")))
     return EventHandlerResult::OK;
 
   if (strncmp_P(command, PSTR("mouse."), 6) != 0)
     return EventHandlerResult::OK;
+
+  // Gear factors, RAM only. Limits keep the scaled speed limit inside one report.
+  if (strcmp_P(command + 6, PSTR("boost")) == 0 || strcmp_P(command + 6, PSTR("slow")) == 0)
+  {
+    uint8_t &value = command[6] == 'b' ? boost : slow;
+    if (::Focus.isEOL())
+    {
+      ::Focus.send(value);
+    }
+    else
+    {
+      uint8_t v;
+      ::Focus.read(v);
+      value = v < 1 ? 1 : v > 8 ? 8 : v;
+    }
+    return EventHandlerResult::EVENT_CONSUMED;
+  }
 
   if (strcmp_P(command + 6, PSTR("speed")) == 0)
   {

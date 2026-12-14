@@ -34,6 +34,10 @@
 #define KEY_MOUSE_WARP_END     0b1000000
 // all buttons end warp. also, we're out of bits
 #define KEY_MOUSE_BUTTON       0b1000000
+// Gear keys: while held, mouse movement is faster or slower. They move nothing themselves.
+#define KEY_MOUSE_GEAR         0b10000000
+#define KEY_MOUSE_GEAR_FAST    0b01
+#define KEY_MOUSE_GEAR_SLOW    0b10
 
 
 #define Key_mouseWarpNW   Key(KEY_MOUSE_WARP| KEY_MOUSE_UP | KEY_MOUSE_LEFT, KEY_FLAGS|SYNTHETIC|IS_MOUSE_KEY)
@@ -48,6 +52,8 @@
 #define Key_mouseWarpEnd  Key(KEY_MOUSE_WARP| KEY_MOUSE_WARP_END, KEY_FLAGS|SYNTHETIC|IS_MOUSE_KEY)
 
 
+#define Key_mouseFast     Key(KEY_MOUSE_GEAR | KEY_MOUSE_GEAR_FAST, KEY_FLAGS|SYNTHETIC|IS_MOUSE_KEY)  // raw 0x5081
+#define Key_mouseSlow     Key(KEY_MOUSE_GEAR | KEY_MOUSE_GEAR_SLOW, KEY_FLAGS|SYNTHETIC|IS_MOUSE_KEY)  // raw 0x5082
 #define Key_mouseUpL      Key(KEY_MOUSE_UP | KEY_MOUSE_LEFT, KEY_FLAGS|SYNTHETIC|IS_MOUSE_KEY)
 #define Key_mouseUp       Key(KEY_MOUSE_UP, KEY_FLAGS|SYNTHETIC|IS_MOUSE_KEY)
 #define Key_mouseUpR      Key(KEY_MOUSE_UP | KEY_MOUSE_RIGHT, KEY_FLAGS|SYNTHETIC|IS_MOUSE_KEY)
