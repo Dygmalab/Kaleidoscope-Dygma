@@ -34,6 +34,8 @@ class MouseKeys_ : public kaleidoscope::Plugin {
   static uint16_t accelDelay;
   static uint8_t wheelSpeed;
   static uint16_t wheelDelay;
+  static uint8_t boost;  // speed factor while Key_mouseFast is held (mouse.boost)
+  static uint8_t slow;   // speed divisor while Key_mouseSlow is held (mouse.slow)
 
   static void setWarpGridSize(uint8_t grid_size);
   static void setSpeedLimit(uint8_t speed_limit);
@@ -49,6 +51,7 @@ class MouseKeys_ : public kaleidoscope::Plugin {
 
  private:
   static uint8_t mouseMoveIntent;
+  static uint8_t gear_;  // KEY_MOUSE_GEAR_* bits of the gear keys held in this cycle
   static uint16_t move_start_time_;
   static uint16_t accel_start_time_;
   static uint16_t wheel_start_time_;

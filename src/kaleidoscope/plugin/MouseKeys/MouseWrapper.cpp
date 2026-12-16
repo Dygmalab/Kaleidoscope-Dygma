@@ -33,6 +33,8 @@ boolean MouseWrapper_::is_warping;
 
 uint8_t MouseWrapper_::accelStep;
 uint8_t MouseWrapper_::speedLimit = 127;
+uint8_t MouseWrapper_::limitNum   = 1;
+uint8_t MouseWrapper_::limitDen   = 1;
 uint8_t MouseWrapper_::subpixelsPerPixel = 16;
 
 void MouseWrapper_::warp_jump(uint16_t left, uint16_t top, uint16_t height, uint16_t width) {
@@ -124,7 +126,7 @@ void MouseWrapper_::move(int8_t x, int8_t y) {
   int16_t moveY = 0;
   static int8_t remainderX = 0;
   static int8_t remainderY = 0;
-  int16_t effectiveSpeedLimit = speedLimit;
+  int16_t effectiveSpeedLimit = int16_t(speedLimit) * limitNum / limitDen;
 
   if (x != 0 && y != 0) {
     // For diagonal movements, we apply a diagonalized speed limit. The
